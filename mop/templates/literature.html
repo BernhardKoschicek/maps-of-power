@@ -233,14 +233,14 @@
                         <div class="d-flex gap-2">
                             {% if lit.external_link %}
                                 <a href="{{ lit.external_link }}" class="btn btn-xs btn-outline-primary py-1.5 px-3 text-uppercase fw-bold" 
-                                   target="_blank" title="{{ _('Open external link') }}" style="font-size: 0.7rem; letter-spacing: 0.05em;">
+                                   target="_blank" rel="noopener noreferrer" title="{{ _('Open external link') }}" style="font-size: 0.7rem; letter-spacing: 0.05em;">
                                     <i class="bi bi-box-arrow-up-right me-1"></i>{{ _('Link') }}
                                 </a>
                             {% endif %}
                             {% if lit.download %}
                                 <a href="{{ url_for('main.serve_media', filename='repository/' + lit.download, v=ASSETS_VERSION ) }}" 
                                    class="btn btn-xs btn-outline-success py-1.5 px-3 text-uppercase fw-bold" 
-                                   target="_blank" title="{{ _('Download PDF') }}" style="font-size: 0.7rem; letter-spacing: 0.05em;">
+                                   target="_blank" rel="noopener noreferrer" title="{{ _('Download PDF') }}" style="font-size: 0.7rem; letter-spacing: 0.05em;">
                                     <i class="bi bi-file-earmark-arrow-down-fill me-1"></i>{{ _('PDF') }}
                                 </a>
                             {% endif %}

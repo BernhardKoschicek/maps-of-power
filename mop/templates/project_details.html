@@ -118,7 +118,7 @@
                   <div class="details-sidebar-label">{{ _('Funded by') }}:</div>
                   <div class="logo-grid">
                     {% for fund in project.funded_by %}
-                      <a href="{{ fund.url }}" target="_blank" class="logo-item" title="{{ fund.name }}">
+                      <a href="{{ fund.url }}" target="_blank" rel="noopener noreferrer" class="logo-item" title="{{ fund.name }}">
                         <img
                           src="{{ url_for('main.serve_media', filename='images/institutes/'+fund.logo, v=ASSETS_VERSION) }}"
                           alt="{{ fund.name }}"
@@ -133,7 +133,7 @@
                 <div class="details-sidebar-label">{{ _('Hosted by') }}:</div>
                 <div class="logo-grid">
                   {% for host in project.host_institutes %}
-                    <a href="{{ host.url }}" target="_blank" class="logo-item" title="{{ host.name }}">
+                    <a href="{{ host.url }}" target="_blank" rel="noopener noreferrer" class="logo-item" title="{{ host.name }}">
                       <img
                         src="{{ url_for('main.serve_media', filename='images/institutes/'+host.logo, v=ASSETS_VERSION) }}"
                         alt="{{ host.name }}"
@@ -193,7 +193,7 @@
           <div class="row pt-4 images">
             <div class="col text-center">
               <span class="text-muted fw-bold">{{ _('further information') }}:</span>
-              <a href="{{ project.website }}" target="_blank" class="link-primary fw-bold ms-1 text-decoration-none">
+              <a href="{{ project.website }}" target="_blank" rel="noopener noreferrer" class="link-primary fw-bold ms-1 text-decoration-none">
                 {{ project.website }} <i class="bi bi-box-arrow-up-right small ms-0.5"></i>
               </a>
             </div>
@@ -607,7 +607,7 @@
               (function() {
                 const v = '{{ view }}';
                 fetch(PROXY_BASE + '/' + v + '/count')
-                  .then(r => r.json())
+                  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
                   .then(data => updateTabCount(v, data.count ?? '?'))
                   .catch(() => updateTabCount(v, '?'));
               })();
@@ -667,7 +667,7 @@
               {% for link in project.results['icons'] %}
                 <div class="col-6 col-md-3">
                   {% if link.link %}
-                    <a href="{{ link.link }}" class="text-decoration-none d-block p-3 rounded-4 bg-light border hover-translate" target="_blank" style="transition: transform 0.25s ease;">
+                    <a href="{{ link.link }}" class="text-decoration-none d-block p-3 rounded-4 bg-light border hover-translate" target="_blank" rel="noopener noreferrer" style="transition: transform 0.25s ease;">
                   {% endif %}
                   {% if link.file %}
                     <a href="{{ url_for('main.serve_media', filename='repository/' + link.file, v=ASSETS_VERSION) }}" class="text-decoration-none d-block p-3 rounded-4 bg-light border hover-translate" style="transition: transform 0.25s ease;">
@@ -830,7 +830,7 @@
 
         // Fetch coordinate markers
         fetch(`{{ url_for('explore.api_project_places', project_acronym=project.acronym) }}`)
-          .then(res => res.json())
+          .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
           .then(data => {
             if (data.places && data.places.length > 0) {
               const bounds = L.latLngBounds();

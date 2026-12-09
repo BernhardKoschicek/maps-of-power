@@ -1,4 +1,43 @@
 {% extends "layout.html" %}
 {% block content %}
-
+<div class="container my-5 py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+        <h1 class="display-6 fw-bold text-primary mb-3">
+          <i class="bi bi-code-square me-2"></i>{{ _('Software & Digital Infrastructure') }}
+        </h1>
+        <p class="text-muted lead mb-4">
+          {{ _('Maps of Power is built on open-source software and open standards for historical geography and Digital Humanities.') }}
+        </p>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <h6 class="fw-bold text-dark mb-1">OpenAtlas</h6>
+              <p class="small text-muted mb-0">{{ _('CIDOC CRM-based database system for archaeological, historical, and spatial research data.') }}</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <h6 class="fw-bold text-dark mb-1">Flask &amp; SQLite FTS5</h6>
+              <p class="small text-muted mb-0">{{ _('Python web portal serving multilingual project views, PID resolution, and diacritic-tolerant TIB search.') }}</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <h6 class="fw-bold text-dark mb-1">Leaflet &amp; Sigma.js</h6>
+              <p class="small text-muted mb-0">{{ _('Interactive historical map layers and graph visualizations across projects and entities.') }}</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <h6 class="fw-bold text-dark mb-1">Mirador &amp; IIIF</h6>
+              <p class="small text-muted mb-0">{{ _('Standardized deep-zoom viewer for digitized manuscripts, maps, and photographic media.') }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

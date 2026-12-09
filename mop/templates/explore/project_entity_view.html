@@ -141,7 +141,7 @@
             {% set ns = namespace(main_img=none) %}
             {% if entity.depictions %}
               {% for img in entity.depictions %}
-                {% if img.main_image and img.public_shareable %}
+                {% if img.main_image and img.public_shareable and img.url %}
                   {% set ns.main_img = img %}
                 {% endif %}
               {% endfor %}
@@ -819,7 +819,7 @@
           </h3>
           <div class="row g-4">
             {% for list in images %}
-              {% for img in list if img.public_shareable %}
+              {% for img in list if img.public_shareable and img.url %}
                 <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                   <div class="card h-100 shadow-sm border-0 rounded-4 overflow-hidden gallery-card">
                     <a href="{{ img.url }}" data-fancybox="gallery"
@@ -1008,7 +1008,7 @@
                   const safeUrl = escapeHtml(citationUrl);
 
                   // Generate APA 7
-                  document.getElementById('citation-apa').innerHTML = `${safeApaPIs} (${currentYear}). <i>${safeTitle}</i>. In Maps of Power: Historical Geography & Digital Humanities. <a href="${safeUrl}" target="_blank" class="text-decoration-none">${safeUrl}</a>`;
+                  document.getElementById('citation-apa').innerHTML = `${safeApaPIs} (${currentYear}). <i>${safeTitle}</i>. In Maps of Power: Historical Geography & Digital Humanities. <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${safeUrl}</a>`;
 
                   // Generate BibTeX
                   const citationKey = "mapsofpower_entity_" + (window.entityId || "entry");
@@ -1022,10 +1022,10 @@
                       `}`;
 
                   // Generate Chicago
-                  document.getElementById('citation-chicago').innerHTML = `${safeCleanedPIs}. "${safeTitle}." <i>Maps of Power: Historical Geography & Digital Humanities</i>. ${currentYear}. <a href="${safeUrl}" target="_blank" class="text-decoration-none">${safeUrl}</a> (accessed ${currentDate}).`;
+                  document.getElementById('citation-chicago').innerHTML = `${safeCleanedPIs}. "${safeTitle}." <i>Maps of Power: Historical Geography & Digital Humanities</i>. ${currentYear}. <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${safeUrl}</a> (accessed ${currentDate}).`;
 
                   // Generate MLA 9
-                  document.getElementById('citation-mla').innerHTML = `${safeCleanedPIs}. "${safeTitle}." <i>Maps of Power: Historical Geography & Digital Humanities</i>, ${currentYear}, <a href="${safeUrl}" target="_blank" class="text-decoration-none">${safeUrl}</a>. Accessed ${currentDate}.`;
+                  document.getElementById('citation-mla').innerHTML = `${safeCleanedPIs}. "${safeTitle}." <i>Maps of Power: Historical Geography & Digital Humanities</i>, ${currentYear}, <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${safeUrl}</a>. Accessed ${currentDate}.`;
               });
 
               // Clipboard copy logic
@@ -1117,8 +1117,6 @@
   <script src="{{ url_for('static', filename='node_modules/leaflet.markercluster/dist/leaflet.markercluster.js', v=ASSETS_VERSION) }}"></script>
   <script src="{{ url_for('static', filename='node_modules/leaflet-groupedlayercontrol/dist/leaflet.groupedlayercontrol.min.js', v=ASSETS_VERSION) }}"></script>
   <script src="{{ url_for('static', filename='node_modules/leaflet.fullscreen/Control.FullScreen.js', v=ASSETS_VERSION) }}"></script>
-  <script src="{{ url_for('static', filename='node_modules/leaflet-imageoverlay-rotated/Leaflet.ImageOverlay.Rotated.js', v=ASSETS_VERSION) }}"></script>
-  <script src="{{ url_for('static', filename='node_modules/@mapbox/leaflet-pip/leaflet-pip.js', v=ASSETS_VERSION) }}"></script>
   <script src="{{ url_for('static', filename='node_modules/html2canvas/dist/html2canvas.min.js', v=ASSETS_VERSION) }}"></script>
   <script src="{{ url_for('static', filename='js/map_layers.js', v=ASSETS_VERSION) }}"></script>
   <script src="{{ url_for('static', filename='js/map.js', v=ASSETS_VERSION) }}"></script>

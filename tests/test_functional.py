@@ -467,3 +467,160 @@ def test_literature_caches_per_locale(client: FlaskClient) -> None:
     with client.session_transaction() as sess:
         sess['language'] = 'de'
     assert client.get('/literature').status_code == 200
+
+
+def test_static_and_media_cache_headers_and_node_modules_allowlist(
+        client: FlaskClient) -> None:
+    with client.get('/static/css/style.css?v=1') as static_resp:
+        assert static_resp.status_code == 200
+        assert static_resp.headers.get('Cache-Control') == (
+            'public, max-age=31536000, immutable')
+
+    with client.get('/media/images/mop_logo.svg') as media_resp:
+        assert media_resp.status_code == 200
+        assert 'no-cache' not in (
+            media_resp.headers.get('Cache-Control') or '')
+
+    with client.get(
+            '/static/node_modules/bootstrap/dist/css/bootstrap.min.css'
+    ) as ok_vendor:
+        assert ok_vendor.status_code == 200
+
+    with client.get(
+            '/static/node_modules/bootstrap/dist/css/bootstrap.min.css.map'
+    ) as blocked_map:
+        assert blocked_map.status_code == 404
+
+    with client.get(
+            '/static/node_modules/@material-ui/core/package.json'
+    ) as blocked_transitive:
+        assert blocked_transitive.status_code == 404
+
+    with client.get(
+            '/static/node_modules/bootstrap/dist/../../react/index.js'
+    ) as blocked_traversal_1:
+        assert blocked_traversal_1.status_code == 404
+
+    with client.get(
+            '/static/node_modules/bootstrap/dist/'
+            '../../@material-ui/core/index.js'
+    ) as blocked_traversal_2:
+        assert blocked_traversal_2.status_code == 404
+
+
+def test_homepage_events_preview_cards_have_click_handler(
+        client: FlaskClient) -> None:
+    html = client.get('/').get_data(as_text=True)
+    assert 'class="ev-preview-card"' in html
+    assert "document.querySelectorAll('.ev-preview-card')" in html
+
+
+def test_build_entity_timeline_sorts_bce_chronologically() -> None:
+    from mop.model.entity import Entity, Relation
+    from mop.model.presentation import build_entity_timeline
+
+    entity = Entity(
+        id_='1',
+        name='Rome',
+        description='',
+        system_class='Place',
+        begin='500 BC',
+        begin_from='-0500-01-01',
+        end='476',
+        end_from='0476-09-04')
+    rels = {
+        'events': [
+            Relation(
+                relation_to_id='2',
+                label='Late BCE',
+                system_class='Event',
+                begin='-0100',
+                end=None,
+                type=None,
+                description='',
+                geometry=None,
+                raw_begin='-0100-01-01'),
+            Relation(
+                relation_to_id='3',
+                label='Early BCE',
+                system_class='Event',
+                begin='-0800',
+                end=None,
+                type=None,
+                description='',
+                geometry=None,
+                raw_begin='-0800-01-01'),
+            Relation(
+                relation_to_id='4',
+                label='Medieval 1204',
+                system_class='Event',
+                begin='01.05.1204',
+                end=None,
+                type=None,
+                description='',
+                geometry=None,
+                raw_begin=None),
+            Relation(
+                relation_to_id='5',
+                label='Fallback 1453',
+                system_class='Event',
+                begin='31.12.1453',
+                end=None,
+                type=None,
+                description='',
+                geometry=None,
+                raw_begin=None)]}
+    timeline = build_entity_timeline(entity, rels)
+    ordered = [
+        item.get('label') or item['relation'].label for item in timeline]
+    assert ordered == [
+        'Early BCE', 'Start of Rome', 'Late BCE', 'End of Rome',
+        'Medieval 1204', 'Fallback 1453']
+
+
+def test_histgeo_iframe_license_svg_and_software_page(
+        client: FlaskClient) -> None:
+    hist_html = client.get('/histgeo').get_data(as_text=True)
+    assert 'sandbox="allow-forms allow-scripts allow-same-origin"' in hist_html
+    assert 'referrerpolicy="no-referrer"' in hist_html
+
+    proj_html = client.get('/projects').get_data(as_text=True)
+    assert 'mirrors.creativecommons.org' not in proj_html
+    assert '/static/cc-by.svg' in proj_html
+
+    sw_html = client.get('/software').get_data(as_text=True)
+    assert 'OpenAtlas' in sw_html
+
+
+def test_image_gallery_escapes_built_urls() -> None:
+    from mop import app as default_app
+    from mop.display.image import image_gallery
+
+    with default_app.test_request_context():
+        markup = str(image_gallery({
+            'x&y': {
+                'src': 'a&b.png',
+                'caption': 'Cap <1>',
+                'citation': 'Cit',
+                'description': 'Desc'}}))
+    assert '&amp;amp;' not in markup
+    assert 'Cap &lt;1&gt;' in markup
+
+
+def test_entity_view_skips_unsafe_depiction_urls(
+        client: FlaskClient) -> None:
+    with patch('mop.model.entity.get_entity_presentation') as mock_pres:
+        mock_pres.return_value = {
+            "id": 999996,
+            "systemClass": "place",
+            "viewClass": "place",
+            "title": "Unsafe File Check",
+            "files": [{
+                "id": 1,
+                "title": "Bad File",
+                "mimetype": "image/png",
+                "url": "javascript:alert(1)",
+                "publicShareable": True,
+                "mainImage": True}]}
+        html = client.get('/entity/999996').get_data(as_text=True)
+        assert '?image_size=thumbnail' not in html

@@ -1,5 +1,6 @@
 """Presentation helpers for entity GeoJSON geometries and timelines."""
 
+import re
 from typing import Any
 
 from mop.model.entity import Entity, Relation
@@ -9,6 +10,34 @@ _GEOMETRY_TYPES = {
     'Polygon', 'MultiPolygon', 'GeometryCollection'}
 _IGNORED_TIMELINE_GROUPS = {
     'references', 'sources', 'source_translations', 'others'}
+_ISO_DATE_RE = re.compile(
+    r'^\s*(-?\d{1,6})(?:-(\d{1,2}))?(?:-(\d{1,2}))?(?=$|[\sT])')
+_DMY_DATE_RE = re.compile(r'(\d{1,2})\.(\d{1,2})\.(-?\d{1,6})')
+_YEAR_RE = re.compile(r'(-?\d{1,6})')
+
+
+def _parse_timeline_sort_key(raw: Any) -> tuple[int, int, int, int]:
+    text = str(raw or '').strip()
+    if not text:
+        return (1, 0, 0, 0)
+    dmy_m = _DMY_DATE_RE.search(text)
+    if dmy_m:
+        return (
+            0,
+            int(dmy_m.group(3)),
+            int(dmy_m.group(2)),
+            int(dmy_m.group(1)))
+    iso_m = _ISO_DATE_RE.match(text)
+    if iso_m:
+        return (
+            0,
+            int(iso_m.group(1)),
+            int(iso_m.group(2) or 1),
+            int(iso_m.group(3) or 1))
+    year_m = _YEAR_RE.search(text)
+    if year_m:
+        return (0, int(year_m.group(1)), 1, 1)
+    return (1, 0, 0, 0)
 
 
 def normalize_and_inject_geojson(
@@ -105,5 +134,6 @@ def build_entity_timeline(
             'sort_date': entity.end_from or entity.end,
             'system_class': entity.system_class})
 
-    timeline_events.sort(key=lambda x: str(x['sort_date'] or ''))
+    timeline_events.sort(
+        key=lambda x: _parse_timeline_sort_key(x['sort_date']))
     return timeline_events

@@ -94,3 +94,5 @@ CACHE_TYPE = os.environ.get('CACHE_TYPE', 'RedisCache')
 CACHE_REDIS_URL = os.environ.get(
     'CACHE_REDIS_URL', 'redis://localhost:6379/0')
 CACHE_DEFAULT_TIMEOUT = int(os.environ.get('CACHE_DEFAULT_TIMEOUT', 604800))
+SEND_FILE_MAX_AGE_DEFAULT = int(
+    os.environ.get('SEND_FILE_MAX_AGE_DEFAULT', 2592000))

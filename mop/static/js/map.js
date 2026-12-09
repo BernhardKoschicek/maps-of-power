@@ -256,10 +256,13 @@ if (gisRelatedPlaces && gisRelatedPlaces.length > 0) {
 // 3. Zoom map dynamically to show all layered geometries
 if (mapLayers.length > 0) {
     var group = new L.FeatureGroup(mapLayers);
-    map.fitBounds(group.getBounds(), {
-        padding: [40, 40],
-        maxZoom: 13
-    });
+    var bounds = group.getBounds();
+    if (bounds.isValid()) {
+        map.fitBounds(bounds, {
+            padding: [40, 40],
+            maxZoom: 13
+        });
+    }
 }
 
 // Add default basemap, grouped overlays control, and 3-column TIB formatting

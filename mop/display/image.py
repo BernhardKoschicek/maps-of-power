@@ -7,15 +7,16 @@ from markupsafe import Markup, escape
 def image_gallery(images: dict[str, Any]) -> str:
     html = ''
     for key, value in images.items():
+        raw_src = value["src"]
         escaped_key = escape(key)
-        escaped_src = escape(value["src"])
         escaped_caption = escape(value["caption"])
         escaped_citation = escape(value["citation"])
         escaped_desc = escape(value.get("description", ""))
 
-        img_url = url_for('main.serve_media', filename=f'images/{escaped_src}')
-        thumb_url = url_for(
-            'main.serve_media', filename=f'thumbnails/{escaped_src}')
+        img_url = escape(url_for(
+            'main.serve_media', filename=f'images/{raw_src}'))
+        thumb_url = escape(url_for(
+            'main.serve_media', filename=f'thumbnails/{raw_src}'))
         html += '<div class="col-lg-3"><figure class="figure">'
         html += (
             f'<a href="{img_url}"'

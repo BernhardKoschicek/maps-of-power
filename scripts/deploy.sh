@@ -66,6 +66,9 @@ else
     echo "==> Updating Python virtual environment with uv..."
     if command -v uv >/dev/null 2>&1; then
         uv sync --frozen --no-dev
+        if command -v npm >/dev/null 2>&1 && [ -f "mop/static/package-lock.json" ]; then
+            npm --prefix mop/static ci --omit=dev --ignore-scripts
+        fi
         uv run python scripts/setup_git_hooks.py
         uv run python scripts/thumbnail_generation.py
     else

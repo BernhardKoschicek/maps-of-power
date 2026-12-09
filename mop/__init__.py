@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import posixpath
 from typing import TYPE_CHECKING, Any
 
 from flask import (
@@ -20,6 +21,23 @@ MEDIA_PATH = STORAGE_PATH / 'media'
 STATIC_PATH = ROOT_PATH / 'static'
 IMAGE_PATH = MEDIA_PATH / 'images'
 THUMBNAIL_PATH = MEDIA_PATH / 'thumbnails'
+
+_ALLOWED_NODE_MODULE_PREFIXES = (
+    'node_modules/@fancyapps/ui/dist/',
+    'node_modules/baguettebox.js/dist/',
+    'node_modules/bootstrap/dist/',
+    'node_modules/bootstrap-icons/font/',
+    'node_modules/graphology/dist/',
+    'node_modules/html2canvas/dist/',
+    'node_modules/leaflet/dist/',
+    'node_modules/leaflet-groupedlayercontrol/dist/',
+    'node_modules/leaflet.fullscreen/',
+    'node_modules/leaflet.markercluster/dist/',
+    'node_modules/mirador/dist/',
+    'node_modules/muuri/dist/',
+    'node_modules/sigma/build/',
+    'node_modules/simple-datatables/dist/',
+)
 
 
 def _compute_assets_version() -> int:
@@ -46,6 +64,26 @@ def get_locale() -> str:
             or 'en')
     except (RuntimeError, KeyError):
         return 'en'
+
+
+_ALLOWED_STATIC_VENDOR_EXTS = {
+    '.js', '.css', '.woff', '.woff2', '.ttf', '.eot',
+    '.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
+}
+
+
+def _is_blocked_static_path(raw_rel: str) -> bool:
+    if '\\' in raw_rel or '..' in Path(raw_rel).parts:
+        return True
+    rel = posixpath.normpath(raw_rel).lstrip('/')
+    if rel in ('package.json', 'package-lock.json') or rel.startswith('scss/'):
+        return True
+    if rel.startswith('node_modules/'):
+        if not rel.startswith(_ALLOWED_NODE_MODULE_PREFIXES):
+            return True
+        if Path(rel).suffix.lower() not in _ALLOWED_STATIC_VENDOR_EXTS:
+            return True
+    return False
 
 
 def create_app(config: dict[str, Any] | None = None) -> Flask:
@@ -101,21 +139,21 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
 
     @application.before_request
     def _block_non_runtime_static() -> None:
-        if not request.path.startswith('/static/'):
-            return
-        rel = request.path[len('/static/'):]
-        if rel in ('package.json', 'package-lock.json') or rel.startswith(
-                'scss/'):
-            abort(404)
-        if rel.startswith('node_modules/'):
-            allowed_exts = {
-                '.js', '.css', '.map', '.woff', '.woff2', '.ttf', '.eot',
-                '.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico'}
-            if Path(rel).suffix.lower() not in allowed_exts:
+        if request.path.startswith('/static/'):
+            if _is_blocked_static_path(request.path[len('/static/'):]):
                 abort(404)
 
     @application.after_request
     def apply_caching(response: Response) -> Response:
+        if (response.status_code == 200
+                and request.path.startswith(('/static/', '/media/'))):
+            if request.args.get('v'):
+                response.headers['Cache-Control'] = (
+                    'public, max-age=31536000, immutable')
+            elif request.path.startswith('/media/books/'):
+                response.headers['Cache-Control'] = 'public, max-age=604800'
+            else:
+                response.headers['Cache-Control'] = 'public, max-age=2592000'
         if request.is_secure or application.config.get(
                 'SESSION_COOKIE_SECURE'):
             response.headers['Strict-Transport-Security'] = (

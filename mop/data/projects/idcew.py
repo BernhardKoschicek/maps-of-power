@@ -34,7 +34,7 @@ images = [{
         'citation': (
             'M.radosavljevic, 2007 <a '
             'href="https://creativecommons.org/licenses/by-sa/3.0/deed.en" '
-            'target="_blank">CC BY-SA 3.0</a>'),
+            'target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>'),
         'category': ['idcew']}]
 
 project_idcew = {

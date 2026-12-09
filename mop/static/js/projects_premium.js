@@ -17,8 +17,20 @@ window.initPremiumProjectsPortal = function (projectsData) {
       .replace(/'/g, "&#039;");
   }
   
-  // Track Leaflet map instances for compare deck to avoid re-init crashes
+  // Track Leaflet map instances and fetches for compare deck to avoid leaks
   const microMaps = {};
+  const microMapControllers = {};
+
+  function cleanupMicroMap(acronym) {
+    if (microMapControllers[acronym]) {
+      microMapControllers[acronym].abort();
+      delete microMapControllers[acronym];
+    }
+    if (microMaps[acronym]) {
+      microMaps[acronym].remove();
+      delete microMaps[acronym];
+    }
+  }
   
   // State for comparison
   let selectedToCompare = [];
@@ -118,15 +130,18 @@ window.initPremiumProjectsPortal = function (projectsData) {
 
     if (selectedToCompare.length === 0) {
       drawer.classList.remove("show");
-      // Destroy existing maps
-      Object.keys(microMaps).forEach(k => {
-        if (microMaps[k]) {
-          microMaps[k].remove();
-          delete microMaps[k];
-        }
-      });
+      // Destroy existing maps and cancel in-flight fetches
+      Object.keys(microMaps).forEach(k => cleanupMicroMap(k));
+      Object.keys(microMapControllers).forEach(k => cleanupMicroMap(k));
       return;
     }
+
+    // Clean up maps for projects deselected while drawer remains open
+    Object.keys(microMaps).forEach(k => {
+      if (!selectedToCompare.includes(k)) {
+        cleanupMicroMap(k);
+      }
+    });
 
     drawer.classList.add("show");
     
@@ -223,11 +238,8 @@ window.initPremiumProjectsPortal = function (projectsData) {
     const container = document.getElementById(containerId);
     if (!container) return;
 
-    // Clean up if it was previously active
-    if (microMaps[acronym]) {
-      microMaps[acronym].remove();
-      delete microMaps[acronym];
-    }
+    // Clean up previous map instance and abort any pending fetch
+    cleanupMicroMap(acronym);
 
     // Initialize Leaflet Map inside comparing column
     const m = L.map(containerId, {
@@ -240,15 +252,18 @@ window.initPremiumProjectsPortal = function (projectsData) {
     }).addTo(m);
 
     microMaps[acronym] = m;
+    const controller = new AbortController();
+    microMapControllers[acronym] = controller;
 
     // Load locations for this project via map api
     const url = `/api/places/${encodeURIComponent(acronym)}`;
-    fetch(url)
+    fetch(url, { signal: controller.signal })
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then(data => {
+        if (controller.signal.aborted || microMaps[acronym] !== m) return;
         if (data.places && data.places.length > 0) {
           const bounds = L.latLngBounds();
           let validCount = 0;
@@ -272,12 +287,15 @@ window.initPremiumProjectsPortal = function (projectsData) {
             }
           });
 
-          if (validCount > 0) {
+          if (validCount > 0 && bounds.isValid()) {
             m.fitBounds(bounds, { padding: [10, 10] });
           }
         }
       })
-      .catch(err => console.error(`Error loading micro map places for ${acronym}:`, err));
+      .catch(err => {
+        if (err && err.name === 'AbortError') return;
+        console.error(`Error loading micro map places for ${acronym}:`, err);
+      });
   }
 
   // ==========================================

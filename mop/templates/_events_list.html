@@ -433,6 +433,59 @@
   </div>
 </div>
 
+{# ── Non-standalone: compact preview grid for about page ──────────── #}
+{% else %}
+
+<section class="py-5 bg-light">
+  <div class="container">
+    <h2 class="text-primary display-5 text-center mb-4">{{ _('events') }}</h2>
+    <div class="events-grid-preview">
+      {% for event in events %}
+        {% if event['icon'] %}
+        <div class="ev-preview-card" data-href="{{ url_for('events') }}#ev-{{ event['id'] }}">
+          <img src="{{ url_for('main.serve_media', filename='thumbnails/' + event['icon'], v=ASSETS_VERSION) }}"
+               alt="{{ event['title'] }}"
+               loading="lazy">
+          <div class="ev-preview-card-body">
+            <span class="ev-type-badge
+              {% if event['type']['bs_icon'] == 'bi-chat-text-fill' %}ev-badge-presentation
+              {% elif event['type']['bs_icon'] == 'bi-mortarboard-fill' %}ev-badge-science
+              {% elif event['type']['bs_icon'] == 'bi-book' %}ev-badge-book
+              {% elif event['type']['bs_icon'] == 'bi-award' %}ev-badge-award
+              {% elif event['type']['bs_icon'] == 'bi-newspaper' %}ev-badge-press
+              {% elif event['type']['bs_icon'] == 'bi-blockquote-right' %}ev-badge-blog
+              {% else %}ev-badge-presentation{% endif %}
+            " style="
+              background:
+              {% if event['type']['bs_icon'] == 'bi-chat-text-fill' %}var(--ev-presentation)
+              {% elif event['type']['bs_icon'] == 'bi-mortarboard-fill' %}var(--ev-science-fair)
+              {% elif event['type']['bs_icon'] == 'bi-book' %}var(--ev-book-release)
+              {% elif event['type']['bs_icon'] == 'bi-newspaper' %}var(--ev-press-release)
+              {% elif event['type']['bs_icon'] == 'bi-award' %}var(--ev-award)
+              {% elif event['type']['bs_icon'] == 'bi-blockquote-right' %}var(--ev-blog-post)
+              {% else %}var(--ev-presentation){% endif %};
+              color:#fff; margin-bottom:.4rem; display:inline-flex; align-items:center; gap:.25rem;">
+              <i class="bi {{ event['type']['bs_icon'] }}"></i>
+              {{ event['type']['name'] }}
+            </span>
+            <h3>{{ event['title'] }}</h3>
+            {% if event['description'] | string | trim %}
+            <p class="ev-card-description collapsed">{{ event['description'] }}</p>
+            {% endif %}
+            <div class="ev-card-date"><i class="bi bi-calendar3"></i> {{ event['date'] }}</div>
+            <a href="{{ url_for('events') }}#ev-{{ event['id'] }}" class="ev-preview-more">
+              {{ _('more...') }} <i class="bi bi-chevron-right"></i>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endif %}
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const eventsCards = document.querySelectorAll('.ev-card');
@@ -538,56 +591,3 @@ document.addEventListener('DOMContentLoaded', function () {
   {% endif %}
 });
 </script>
-
-{# ── Non-standalone: compact preview grid for about page ──────────── #}
-{% else %}
-
-<section class="py-5 bg-light">
-  <div class="container">
-    <h2 class="text-primary display-5 text-center mb-4">{{ _('events') }}</h2>
-    <div class="events-grid-preview">
-      {% for event in events %}
-        {% if event['icon'] %}
-        <div class="ev-preview-card" data-href="{{ url_for('events') }}#ev-{{ event['id'] }}">
-          <img src="{{ url_for('main.serve_media', filename='thumbnails/' + event['icon'], v=ASSETS_VERSION) }}"
-               alt="{{ event['title'] }}"
-               loading="lazy">
-          <div class="ev-preview-card-body">
-            <span class="ev-type-badge
-              {% if event['type']['bs_icon'] == 'bi-chat-text-fill' %}ev-badge-presentation
-              {% elif event['type']['bs_icon'] == 'bi-mortarboard-fill' %}ev-badge-science
-              {% elif event['type']['bs_icon'] == 'bi-book' %}ev-badge-book
-              {% elif event['type']['bs_icon'] == 'bi-award' %}ev-badge-award
-              {% elif event['type']['bs_icon'] == 'bi-newspaper' %}ev-badge-press
-              {% elif event['type']['bs_icon'] == 'bi-blockquote-right' %}ev-badge-blog
-              {% else %}ev-badge-presentation{% endif %}
-            " style="
-              background:
-              {% if event['type']['bs_icon'] == 'bi-chat-text-fill' %}var(--ev-presentation)
-              {% elif event['type']['bs_icon'] == 'bi-mortarboard-fill' %}var(--ev-science-fair)
-              {% elif event['type']['bs_icon'] == 'bi-book' %}var(--ev-book-release)
-              {% elif event['type']['bs_icon'] == 'bi-newspaper' %}var(--ev-press-release)
-              {% elif event['type']['bs_icon'] == 'bi-award' %}var(--ev-award)
-              {% elif event['type']['bs_icon'] == 'bi-blockquote-right' %}var(--ev-blog-post)
-              {% else %}var(--ev-presentation){% endif %};
-              color:#fff; margin-bottom:.4rem; display:inline-flex; align-items:center; gap:.25rem;">
-              <i class="bi {{ event['type']['bs_icon'] }}"></i>
-              {{ event['type']['name'] }}
-            </span>
-            <h3>{{ event['title'] }}</h3>
-            {% if event['description'] | string | trim %}
-            <p class="ev-card-description collapsed">{{ event['description'] }}</p>
-            {% endif %}
-            <div class="ev-card-date"><i class="bi bi-calendar3"></i> {{ event['date'] }}</div>
-            <a href="{{ url_for('events') }}#ev-{{ event['id'] }}" class="ev-preview-more">
-              {{ _('more...') }} <i class="bi bi-chevron-right"></i>
-            </a>
-          </div>
-        </div>
-        {% endif %}
-      {% endfor %}
-    </div>
-  </div>
-</section>
-
-{% endif %}

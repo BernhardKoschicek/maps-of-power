@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let debounceTimer = null;
     let modalReaderInstance = null;
     let activeFetchController = null;
+    let modalFetchController = null;
 
     // Cache of reader page availability per volume
     const readerVolumes = ['tib1', 'tib2', 'tib3', 'tib4', 'tib5', 'tib6', 'tib7', 'tib12', 'tib13'];
@@ -326,8 +327,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Global Modal Reader Launcher
     window.openTibReaderModal = function(volumeKey, targetPage = 1, toponymName = '') {
+        const encodedVol = encodeURIComponent(volumeKey);
         if (!modalEl) {
-            window.open(`/tib/reader/${volumeKey}#page/${targetPage}`, '_blank');
+            window.open(`/tib/reader/${encodedVol}#page/${targetPage}`, '_blank', 'noopener,noreferrer');
             return;
         }
 
@@ -341,12 +343,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalTitle.textContent = `${prefix}${volumeKey.toUpperCase()} (Page ${pg})`;
             }
             if (openWindowBtn) {
-                openWindowBtn.href = `/tib/reader/${volumeKey}#page/${pg}`;
+                openWindowBtn.href = `/tib/reader/${encodedVol}#page/${pg}`;
             }
         };
 
         updateModalHeader(targetPage);
         const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+        if (modalFetchController) {
+            modalFetchController.abort();
+            modalFetchController = null;
+        }
 
         // If reader instance already exists for this volume, jump directly to targetPage
         if (modalReaderInstance && modalReaderInstance.volumeKey === volumeKey) {
@@ -361,10 +368,21 @@ document.addEventListener('DOMContentLoaded', () => {
             modalReaderInstance = null;
         }
 
+        modalFetchController = new AbortController();
+        const signal = modalFetchController.signal;
+
         // Fetch reader pages and init
-        fetch(`/api/tib/reader/${volumeKey}/pages`)
-            .then(res => res.json())
+        fetch(`/api/tib/reader/${encodedVol}/pages`, { signal })
+            .then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
             .then(data => {
+                if (signal.aborted) return;
+                if (modalReaderInstance && typeof modalReaderInstance.destroy === 'function') {
+                    modalReaderInstance.destroy();
+                    modalReaderInstance = null;
+                }
                 if (data.pages && data.pages.length > 0) {
                     modalContainer.innerHTML = '<div id="modalReaderApp" style="height: 100%;"></div>';
                     modalReaderInstance = new TibBookReader('modalReaderApp', {
@@ -383,6 +401,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             })
             .catch(err => {
+                if (err && err.name === 'AbortError') return;
                 console.error('Failed to load reader scans:', err);
                 alert('Could not load reader scans.');
             });

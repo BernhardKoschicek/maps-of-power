@@ -27,13 +27,13 @@
                             <td class="text-end pe-3">
                                 {% if item.external_link %}
                                     <a href="{{ item.external_link }}" class="text-decoration-none"
-                                       target="_blank" title="{{ _('Open external link') }}">
+                                       target="_blank" rel="noopener noreferrer" title="{{ _('Open external link') }}">
                                         <i class="bi bi-box-arrow-up-right link-primary p-2"></i>
                                     </a>
                                 {% endif %}
                                 {% if item.download %}
                                     <a href="{{ url_for('main.serve_media', filename='repository/' + item.download, v=ASSETS_VERSION ) }}"
-                                       class="text-decoration-none" target="_blank" title="{{ _('Download file') }}">
+                                       class="text-decoration-none" target="_blank" rel="noopener noreferrer" title="{{ _('Download file') }}">
                                         <i class="bi bi-file-earmark-arrow-down link-primary p-2"></i>
                                     </a>
                                 {% endif %}
@@ -95,13 +95,13 @@
 <div class="card border-0 rounded-4 shadow-sm bg-light mt-5">
   <div class="card-body p-4 d-flex align-items-center gap-3">
     <div class="bg-white p-2 shadow-sm d-flex align-items-center justify-content-center" style="width: 48px; height: 32px; flex-shrink: 0; border-radius: 4px;">
-      <img src="https://mirrors.creativecommons.org/presskit/buttons/88x31/svg/by.svg" alt="CC-BY" style="height: 20px;">
+      <img src="{{ url_for('static', filename='cc-by.svg', v=ASSETS_VERSION) }}" alt="CC-BY 4.0" style="height: 20px;">
     </div>
     <div>
       <h6 class="fw-bold mb-1 text-dark">{{ _('License & Attribution') }}</h6>
       <p class="text-muted small mb-0 lh-base">
         {{ _('All data shown here is licensed under the') }} 
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" class="fw-semibold link-primary text-decoration-none">{{ _('Creative Commons Attribution 4.0 International (CC BY 4.0) License') }}</a>.
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="fw-semibold link-primary text-decoration-none">{{ _('Creative Commons Attribution 4.0 International (CC BY 4.0) License') }}</a>.
         {{ _('Attribution: Please use the citation tool available at each specific data record. To cite the project as a whole, please attribute to: Mihailo Popović (Principal Investigator), Maps of Power.') }}
       </p>
     </div>

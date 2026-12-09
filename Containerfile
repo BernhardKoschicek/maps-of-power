@@ -17,9 +17,38 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY mop/ mop/
 COPY scripts/ scripts/
 COPY config.py runserver.py gunicorn.conf.py ./
+RUN rm -f /app/mop/static/package.json /app/mop/static/package-lock.json
 
 # Finalize venv with project code
 RUN uv sync --frozen --no-dev
+
+
+# Stage 1b: Build minimal runtime frontend vendor assets
+FROM node:22-slim AS assets
+
+WORKDIR /assets
+COPY mop/static/package.json mop/static/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && \
+    mkdir -p /vendor/node_modules && \
+    for rel in \
+        @fancyapps/ui/dist \
+        baguettebox.js/dist \
+        bootstrap/dist \
+        bootstrap-icons/font \
+        graphology/dist \
+        html2canvas/dist \
+        leaflet/dist \
+        leaflet-groupedlayercontrol/dist \
+        leaflet.fullscreen \
+        leaflet.markercluster/dist \
+        mirador/dist \
+        muuri/dist \
+        sigma/build \
+        simple-datatables/dist; do \
+        mkdir -p "/vendor/node_modules/$(dirname "$rel")"; \
+        cp -r "/assets/node_modules/$rel" "/vendor/node_modules/$rel"; \
+    done && \
+    find /vendor/node_modules -type f \( -name '*.map' -o -name '*.md' -o -name 'package.json' \) -delete
 
 
 # Stage 2: Minimal runtime image
@@ -38,6 +67,7 @@ WORKDIR /app
 
 # Copy application and pre-built virtual environment from builder
 COPY --from=builder --chown=appuser:appuser /app /app
+COPY --from=assets --chown=appuser:appuser /vendor/node_modules /app/mop/static/node_modules
 
 # Create default storage directories with proper ownership
 RUN mkdir -p /app/storage/data \
